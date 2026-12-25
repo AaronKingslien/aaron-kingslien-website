@@ -35,7 +35,7 @@ function show(on) {
   $$(".play-tab").forEach(b => b.setAttribute("aria-expanded", playing && d.tabs[b.dataset.i] === tab));
   if (!v) return void (video.innerHTML = "");
   const link = `https://www.youtube.com/watch?v=${v.id}${v.start ? `&t=${v.start}s` : ""}`;
-  video.innerHTML = `<div class="screen">${playing ? `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&playsinline=1&rel=0&start=${v.start}" title="Winners' video: ${esc(tab.label)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>` : ""}</div>
+  video.innerHTML = `<div class="screen">${playing ? `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&playsinline=1&rel=0&start=${v.start}${v.end ? `&end=${v.end}` : ""}" title="Winners' video: ${esc(tab.label)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>` : ""}</div>
 <p><a href="${link}" target="_blank" rel="noopener">${v.by ? `${esc(v.by)} on YouTube` : "Watch on YouTube"}</a></p>`;
 }
 swap.onclick = () => show(!playing);
