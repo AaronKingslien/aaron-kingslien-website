@@ -5,8 +5,8 @@ import { timeBoard } from "./table.js";
 
 const d = pageData(), root = $("#board"), jam = d.kind === "jam";
 root.className += " sheet";
-root.innerHTML = `${d.tabs.length > 1 ? `<div id="tabs"></div>` : ""}<div class="facts" id="facts"></div><div class="two"><div id="list"></div><div class="video" id="video" hidden></div>
-<div class="stick"><div class="picker"><label for="view">Chart</label><select id="view"></select><span id="help"></span></div><figure class="chart" id="chart"></figure></div></div>`;
+root.innerHTML = `${d.tabs.length > 1 ? `<div id="tabs"></div>` : ""}<div class="facts" id="facts"></div><div class="two"><div id="list"></div>
+<div class="stick"><div class="views"><div class="graph"><div class="picker"><label for="view">Chart</label><select id="view"></select><span id="help"></span></div><figure class="chart" id="chart"></figure></div><div class="video" id="video" hidden></div></div><button class="btn" id="switch" type="button" hidden></button></div></div>`;
 const VIEWS = {
   place: ["Seconds behind 1st", "Shows how quickly times fall away from 1st place. A flat line means a close field."],
   spread: ["How times are spread", "Counts how many of the top 100 finished in each slice of time."],
@@ -22,21 +22,27 @@ function draw() {
   else if (view === "spread") spread(chart, rows);
   else twoTracks(chart, d.tabs[0], d.tabs[1], rows);
 }
+// Graph and video share one space, so the button below them never moves.
 // The player is only added after a click, so nothing is loaded from YouTube before that.
-const video = $("#video");
-function play(v) {
-  const playing = !!v;
-  video.hidden = !playing;
-  $(".two").classList.toggle("playing", playing);
+const two = $(".two"), video = $("#video"), swap = $("#switch");
+let playing = false;
+function show(on) {
+  const v = tab.video;
+  playing = !!(on && v);
+  two.classList.toggle("playing", playing);
+  swap.hidden = video.hidden = !v;
+  swap.textContent = playing ? "Switch to Graph" : "Switch to Video";
   $$(".play-tab").forEach(b => b.setAttribute("aria-expanded", playing && d.tabs[b.dataset.i] === tab));
-  const link = v && `https://www.youtube.com/watch?v=${v.id}${v.start ? `&t=${v.start}s` : ""}`;
-  video.innerHTML = playing ? `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&playsinline=1&rel=0&start=${v.start}" title="Winners' video: ${esc(tab.label)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-<div class="row between"><a href="${link}" target="_blank" rel="noopener">${v.by ? `${esc(v.by)} on YouTube` : "Watch on YouTube"}</a><button class="btn quiet" type="button">Close video</button></div>` : "";
-  if (playing) $("button", video).onclick = () => { const i = d.tabs.indexOf(tab); play(); $(`.play-tab[data-i="${i}"]`).focus(); };
+  if (!v) return void (video.innerHTML = "");
+  const link = `https://www.youtube.com/watch?v=${v.id}${v.start ? `&t=${v.start}s` : ""}`;
+  video.innerHTML = `<div class="screen">${playing ? `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&playsinline=1&rel=0&start=${v.start}" title="Winners' video: ${esc(tab.label)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>` : ""}</div>
+<p><a href="${link}" target="_blank" rel="noopener">${v.by ? `${esc(v.by)} on YouTube` : "Watch on YouTube"}</a></p>`;
 }
+swap.onclick = () => show(!playing);
 function open(i) {
   tab = d.tabs[i];
-  play();
+  two.classList.remove("lead");
+  show(false);
   const facts = [];
   if (tab.laps) facts.push(`${tab.laps} ${tab.laps === 1 ? "lap" : "laps"}`);
   if (tab.place && jam) facts.push(`${tab.place} track`);
@@ -65,8 +71,9 @@ if (d.tabs.length > 1) {
     bar.addEventListener("click", place); bar.addEventListener("keydown", place);
     $$(".play-tab").forEach(b => b.onclick = () => {
       const i = +b.dataset.i, on = b.getAttribute("aria-expanded") === "true";
-      if (on) return play();
-      set(i); place(); play(tab.video);
+      if (on) return show(false);
+      set(i); place(); show(true);
+      two.classList.add("lead");  // on a phone, brings the panel up from below the list
       video.scrollIntoView({ block: matchMedia("(max-width:800px)").matches ? "center" : "nearest" });
     });
   }

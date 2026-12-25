@@ -76,7 +76,7 @@ button,input,select{font:inherit;color:inherit}
 .has-video{position:relative}.has-video>#tabs [role=tab]{padding-top:46px}
 .play-tab{position:absolute;translate:-50% 0;width:44px;height:44px;padding:4px;border:0;background:none;cursor:pointer}.play-tab .play-icon{display:block;width:36px;height:36px;margin:0}
 .play-tab:hover .play-icon,.play-tab[aria-expanded=true] .play-icon{background:var(--mustard)}
-.video{scroll-margin:calc(var(--bar) + 16px) 0 16px}.video iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:var(--deep)}.video .row{margin-top:12px}.playing .stick{display:none}
+.video{scroll-margin:calc(var(--bar) + 16px) 0 16px}.screen{aspect-ratio:16/9;border-radius:12px;background:var(--deep);overflow:hidden}.screen iframe{display:block;width:100%;height:100%;border:0}.video p{margin-top:12px}.views{display:grid}.views>*{grid-area:1/1;min-width:0}.two:not(.playing) .video,.playing .graph{visibility:hidden}#switch{margin-top:16px}#switch[hidden]{display:none}
 .sheet{padding-block:20px 80px}.sheet .two{margin-top:22px}
 .facts{margin:16px 0 0;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
 .stick{position:sticky;top:calc(var(--bar) + 16px)}
@@ -158,7 +158,7 @@ input[type=range]{accent-color:var(--coral);height:32px;min-width:0}.ctl input[t
 .text{padding:50px var(--side) 80px;max-width:calc(74ch + 2*var(--side))}.text h2{font-size:30px;margin:34px 0 8px}.text h1{font-size:clamp(38px,5vw,64px)}.text p,.text ul{margin-top:8px}.text ul{padding-left:20px}
 .foot{background:var(--deep);color:var(--mist);padding:36px var(--side) 40px;font-size:16px}.foot p{max-width:100ch}.foot p+p{margin-top:12px}.foot a{margin-left:14px;display:inline-block;padding:6px 0}
 
-@media(max-width:800px){.two>.video{order:-1;margin-top:18px}
+@media(max-width:800px){.lead .stick{order:-1;margin-top:18px}.two:not(.lead) .video{align-self:end}
   :root{--bar:104px}body{font-size:17px}
   .top{flex-wrap:wrap;gap:6px 6px;padding-block:8px;align-content:center}.brand{font-size:19px;margin-right:auto}.top nav{gap:0}.top nav a{padding:7px 8px;font-size:15.5px}.top .combo{width:100%;margin:0}.top .combo input{height:42px}
   .two,.fame-top{grid-template-columns:minmax(0,1fr)}.stick{position:static}
