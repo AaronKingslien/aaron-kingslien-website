@@ -1,11 +1,11 @@
 // One jam or one career track.
-import { $, pageData, url, tabs, info, esc } from "./common.js";
+import { $, $$, pageData, url, tabs, info, esc } from "./common.js";
 import { byPlace, spread, twoTracks } from "./charts.js";
 import { timeBoard } from "./table.js";
 
 const d = pageData(), root = $("#board"), jam = d.kind === "jam";
 root.className += " sheet";
-root.innerHTML = `${d.tabs.length > 1 ? `<div id="tabs"></div>` : ""}<div class="facts" id="facts"></div><div class="two"><div id="list"></div>
+root.innerHTML = `${d.tabs.length > 1 ? `<div id="tabs"></div>` : ""}<div class="facts" id="facts"></div><div class="two"><div id="list"></div><div class="video" id="video" hidden></div>
 <div class="stick"><div class="picker"><label for="view">Chart</label><select id="view"></select><span id="help"></span></div><figure class="chart" id="chart"></figure></div></div>`;
 const VIEWS = {
   place: ["Seconds behind 1st", "Shows how quickly times fall away from 1st place. A flat line means a close field."],
@@ -22,8 +22,21 @@ function draw() {
   else if (view === "spread") spread(chart, rows);
   else twoTracks(chart, d.tabs[0], d.tabs[1], rows);
 }
+// The player is only added after a click, so nothing is loaded from YouTube before that.
+const video = $("#video");
+function play(v) {
+  const playing = !!v;
+  video.hidden = !playing;
+  $(".two").classList.toggle("playing", playing);
+  $$(".play-tab").forEach(b => b.setAttribute("aria-expanded", playing && d.tabs[b.dataset.i] === tab));
+  const link = v && `https://www.youtube.com/watch?v=${v.id}${v.start ? `&t=${v.start}s` : ""}`;
+  video.innerHTML = playing ? `<iframe src="https://www.youtube-nocookie.com/embed/${v.id}?autoplay=1&playsinline=1&rel=0&start=${v.start}" title="Winners' video: ${esc(tab.label)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+<div class="row between"><a href="${link}" target="_blank" rel="noopener">${v.by ? `${esc(v.by)} on YouTube` : "Watch on YouTube"}</a><button class="btn quiet" type="button">Close video</button></div>` : "";
+  if (playing) $("button", video).onclick = () => { const i = d.tabs.indexOf(tab); play(); $(`.play-tab[data-i="${i}"]`).focus(); };
+}
 function open(i) {
   tab = d.tabs[i];
+  play();
   const facts = [];
   if (tab.laps) facts.push(`${tab.laps} ${tab.laps === 1 ? "lap" : "laps"}`);
   if (tab.place && jam) facts.push(`${tab.place} track`);
@@ -41,5 +54,20 @@ function open(i) {
   if (has) draw(); else chart._stop?.();
 }
 select.onchange = () => { view = select.value; draw(); };
-if (d.tabs.length > 1) tabs($("#tabs"), d.tabs.map(t => t.label), d.start, open, "Leaderboard");
-else open(0);
+if (d.tabs.length > 1) {
+  const bar = $("#tabs"), set = tabs(bar, d.tabs.map(t => t.label), d.start, open, "Leaderboard");
+  if (d.tabs.some(t => t.video)) {
+    // A play button above each track with a video. It sits outside the tab list, so arrow keys still move between tabs.
+    bar.insertAdjacentHTML("afterend", d.tabs.map((t, i) => t.video ? `<button class="play-tab" type="button" data-i="${i}" aria-expanded="false" aria-controls="video" aria-label="Play the ${esc(t.label)} video" title="Play the ${esc(t.label)} video"><span class="play-icon"></span></button>` : "").join(""));
+    bar.parentNode.classList.add("has-video");
+    const place = () => $$(".play-tab").forEach(b => { const t = $(`[role=tab][data-i="${b.dataset.i}"]`, bar); b.style.left = `${t.offsetLeft + t.offsetWidth / 2}px`; b.style.top = `${t.offsetTop}px`; });
+    new ResizeObserver(place).observe(bar); document.fonts?.ready.then(place); place();
+    bar.addEventListener("click", place); bar.addEventListener("keydown", place);
+    $$(".play-tab").forEach(b => b.onclick = () => {
+      const i = +b.dataset.i, on = b.getAttribute("aria-expanded") === "true";
+      if (on) return play();
+      set(i); place(); play(tab.video);
+      video.scrollIntoView({ block: matchMedia("(max-width:800px)").matches ? "center" : "nearest" });
+    });
+  }
+} else open(0);
